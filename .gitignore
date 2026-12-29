@@ -1,0 +1,9 @@
+/AGENTS.md
+/.recovery/
+/node_modules/
+/screenshots/
+/test-results/
+.env
+.env.*
+*.log
+*.sock

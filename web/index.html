@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#f6f8f5">
+  <title>CargoFit · Vehicle Space Optimization</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.mjs"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" id="brand-home" href="./" aria-label="CargoFit">
+        <span class="brand-icon"><i class="ico i-box" aria-hidden="true"></i></span>
+        <span>Cargo<span class="brand-fit">Fit</span></span>
+      </a>
+      <nav class="nav" aria-label="Workspace">
+        <button class="nav-item is-active" id="nav-plan" type="button" aria-current="page"><i class="ico i-layout-dashboard" aria-hidden="true"></i> Load planner</button>
+        <button class="nav-item" id="nav-master" type="button"><i class="ico i-layers" aria-hidden="true"></i> Box types</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="intro">
+      <h1>Vehicle Space Optimization</h1>
+      <details class="equipment" id="container-picker">
+        <summary class="equipment-trigger" id="container-trigger" aria-label="Choose a container, 40 ft Standard">
+          <span class="equipment-icon"><i class="ico i-container" aria-hidden="true"></i></span>
+          <span class="equipment-copy"><b id="container-name">40 ft Standard</b><span id="container-dimensions">12.032 × 2.352 × 2.395 m</span></span>
+          <i class="ico i-chevron-down equipment-chevron" aria-hidden="true"></i>
+        </summary>
+        <ul class="equipment-options" id="container-options" aria-label="Container size"></ul>
+      </details>
+    </section>
+
+    <div id="plan-page">
+      <section class="metrics" aria-label="Load summary">
+        <article class="metric utilization">
+          <div class="metric-label"><i class="ico i-gauge" aria-hidden="true"></i> Space used</div>
+          <div class="metric-value" id="util-value">—</div>
+          <div class="util-track" role="meter" id="util-meter" aria-label="Space used" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="util-bar"></span></div>
+          <div class="metric-sub">Of total container capacity</div>
+        </article>
+        <article class="metric">
+          <div class="metric-label"><i class="ico i-box" aria-hidden="true"></i> Packed volume</div>
+          <div class="metric-value"><span id="volume-value">—</span><small>m³</small></div>
+          <div class="metric-sub">Capacity <span id="capacity-value">67.78</span> m³</div>
+        </article>
+        <article class="metric">
+          <div class="metric-label"><i class="ico i-package-check" aria-hidden="true"></i> Boxes packed</div>
+          <div class="metric-value"><span id="packed-value">—</span><small>boxes</small></div>
+          <div class="metric-sub" id="packed-sub">Boxes inside the container</div>
+        </article>
+        <article class="metric">
+          <div class="metric-label"><i class="ico i-package-minus" aria-hidden="true"></i> Boxes left over</div>
+          <div class="metric-value"><span id="unpacked-value">—</span><small>boxes</small></div>
+          <div class="metric-sub" id="unpacked-sub">Remaining from the load list</div>
+        </article>
+      </section>
+
+      <div class="workspace">
+        <section class="card manifest" aria-labelledby="manifest-title">
+          <div class="manifest-heading">
+            <div class="panel-icon"><i class="ico i-list-checks" aria-hidden="true"></i></div>
+            <div><h2 id="manifest-title">Load list</h2><p>Choose box types and quantities.</p></div><button class="text-button clear-order" id="clear-order" type="button" hidden>Clear</button>
+          </div>
+          <div class="manifest-table">
+            <div class="manifest-labels"><span>BOX TYPE</span><span>QUANTITY</span></div>
+            <div id="order-list"></div>
+            <div class="add-row">
+              <select id="order-type" aria-label="Box type to add"></select>
+              <button class="icon-button add-button" id="add-order" type="button" title="Add to load" aria-label="Add to load"><i class="ico i-plus" aria-hidden="true"></i></button>
+            </div>
+          </div>
+          <div class="manifest-bottom">
+            <div class="total"><span>Total requested</span><strong id="order-total">—</strong></div>
+            <button class="primary optimize" id="optimize" type="button"><i class="ico i-zap" aria-hidden="true"></i><span>Optimize load</span><i class="ico i-arrow-right trailing" aria-hidden="true"></i></button>
+            <div class="status-box" aria-live="polite"><span id="order-status"></span></div>
+          </div>
+        </section>
+
+        <section class="card visualization" id="visualization" aria-labelledby="view-title">
+          <div class="view-heading">
+            <div class="view-heading-text"><div class="panel-icon"><i class="ico i-boxes" aria-hidden="true"></i></div><div><h2 id="view-title">Container view</h2><p>Explore the packing layout</p></div></div>
+            <div class="view-modes" aria-label="Viewing angle">
+              <button type="button" data-view="iso" aria-pressed="true">3D</button>
+              <button type="button" data-view="top" aria-pressed="false">Top</button>
+              <button type="button" data-view="side" aria-pressed="false">Side</button>
+            </div>
+          </div>
+          <div class="stage" id="stage">
+            <canvas id="viewer-floor" aria-hidden="true"></canvas>
+            <canvas id="viewer-cargo" aria-hidden="true"></canvas>
+            <canvas id="viewer" tabindex="0" aria-label="Interactive packing layout. Use the arrow keys to rotate and plus or minus to zoom."></canvas>
+            <div class="stage-tag"><span></span><span id="view-status">40 FT STANDARD</span></div>
+            <div class="stage-controls" aria-label="View controls">
+              <button type="button" id="fullscreen-view" title="Fullscreen" aria-label="Fullscreen"><i class="ico i-maximize" aria-hidden="true"></i></button>
+              <button type="button" id="zoom-in" title="Zoom in" aria-label="Zoom in"><i class="ico i-plus" aria-hidden="true"></i></button>
+              <button type="button" id="zoom-out" title="Zoom out" aria-label="Zoom out"><i class="ico i-minus" aria-hidden="true"></i></button>
+              <button type="button" id="reset-view" title="Reset view" aria-label="Reset view"><i class="ico i-focus" aria-hidden="true"></i></button>
+              <button type="button" id="toggle-frame" title="Show or hide the container frame" aria-label="Show container frame" aria-pressed="true"><i class="ico i-scan-line" aria-hidden="true"></i></button>
+            </div>
+            <div class="stage-help"><i class="ico i-move" aria-hidden="true"></i> Drag to rotate</div>
+            <div class="stage-message" id="stage-message" hidden></div>
+          </div>
+          <div class="view-footer">
+            <div id="legend" class="legend" aria-label="Filter box types"></div>
+            <label class="layer-control" title="Hide top layers">
+              <i class="ico i-layers" aria-hidden="true"></i><input type="range" id="layer" min="1" max="100" value="100" aria-label="Visible load height"><span id="layer-label">100%</span>
+            </label>
+          </div>
+        </section>
+      </div>
+
+      <section class="card results" aria-labelledby="results-title">
+        <div class="results-heading">
+          <div><h2 id="results-title">Load breakdown</h2><p>Packed and remaining boxes by type.</p></div>
+          <button class="secondary" type="button" id="download"><i class="ico i-download" aria-hidden="true"></i> Copy CSV</button>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Box type</th><th>Dimensions (cm)</th><th>Requested</th><th>Packed</th><th>Remaining</th><th>Packed volume</th></tr></thead>
+            <tbody id="results-list"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <section class="card master-page" id="master-page" hidden>
+      <div class="results-heading">
+        <div><h2>Box types</h2><p>Set the dimensions and color of each box type.</p></div>
+        <button class="primary" type="button" id="new-type"><i class="ico i-plus" aria-hidden="true"></i> Add box type</button>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Box type</th><th>Code</th><th>Dimensions (cm)</th><th>Volume per box</th><th>Actions</th></tr></thead>
+          <tbody id="master-list"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <dialog class="viewer-dialog" id="viewer-dialog" aria-labelledby="view-title"></dialog>
+
+  <dialog id="container-dialog" aria-labelledby="container-dialog-title">
+    <form id="container-form">
+      <div class="dialog-heading">
+        <div><h2 id="container-dialog-title">Custom container size</h2><p>Enter the inside dimensions in meters.</p></div>
+        <button type="button" class="icon-button" data-close="container-dialog" aria-label="Close"><i class="ico i-x" aria-hidden="true"></i></button>
+      </div>
+      <div class="fields dimensions">
+        <label>Length (m)<input name="length" type="text" inputmode="decimal" maxlength="6" placeholder="12.032" required></label>
+        <label>Width (m)<input name="width" type="text" inputmode="decimal" maxlength="6" placeholder="2.352" required></label>
+        <label>Height (m)<input name="height" type="text" inputmode="decimal" maxlength="6" placeholder="2.395" required></label>
+      </div>
+      <p class="form-error" id="container-error" role="alert"></p>
+      <div class="dialog-actions"><button class="secondary" type="button" data-close="container-dialog">Cancel</button><button class="primary" id="apply-container" type="submit">Apply size</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="type-dialog" aria-labelledby="type-dialog-title">
+    <form id="type-form">
+      <div class="dialog-heading"><div><h2 id="type-dialog-title">Add box type</h2><p>Enter the outside dimensions in centimeters.</p></div><button type="button" class="icon-button" data-close="type-dialog" aria-label="Close"><i class="ico i-x" aria-hidden="true"></i></button></div>
+      <div class="fields">
+        <label>Box name <input name="name" type="text" maxlength="64" placeholder="e.g. Large box" required></label>
+        <label>Code <input name="code" type="text" maxlength="20" pattern="[A-Za-z0-9_\-]+" placeholder="e.g. BX-01" required></label>
+        <div class="dimensions">
+          <label>Length (cm)<input name="length" inputmode="decimal" type="number" min="5" max="3000" step=".1" required></label>
+          <label>Width (cm)<input name="width" inputmode="decimal" type="number" min="5" max="3000" step=".1" required></label>
+          <label>Height (cm)<input name="height" inputmode="decimal" type="number" min="5" max="3000" step=".1" required></label>
+        </div>
+        <label class="color-field">Box color <input name="color" type="color"></label>
+        <div class="swatches" id="swatches" aria-label="Color options"></div>
+      </div>
+      <p class="form-error" id="type-error" role="alert"></p>
+      <div class="dialog-actions"><button class="secondary" type="button" data-close="type-dialog">Cancel</button><button class="primary" id="save-type" type="submit">Save box type</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="delete-dialog">
+    <div class="dialog-heading"><div><h2>Delete this box type?</h2><p id="delete-description"></p></div><button type="button" class="icon-button" data-close="delete-dialog" aria-label="Close"><i class="ico i-x" aria-hidden="true"></i></button></div>
+    <p class="form-error" id="delete-error" role="alert"></p>
+    <div class="dialog-actions"><button class="secondary" type="button" data-close="delete-dialog">Cancel</button><button class="danger" type="button" id="confirm-delete">Delete box type</button></div>
+  </dialog>
+
+  <dialog id="clear-dialog">
+    <div class="dialog-heading"><div><h2>Clear the load list?</h2><p>This will remove all boxes from the current load. Your saved box types will stay available.</p></div><button type="button" class="icon-button" data-close="clear-dialog" aria-label="Close"><i class="ico i-x" aria-hidden="true"></i></button></div>
+    <div class="dialog-actions"><button class="secondary" type="button" data-close="clear-dialog">Cancel</button><button class="danger" type="button" id="confirm-clear">Clear load</button></div>
+  </dialog>
+
+  <dialog id="csv-dialog">
+    <div class="dialog-heading"><div><h2>Load results in CSV</h2><p>Copy the results into a spreadsheet.</p></div><button type="button" class="icon-button" data-close="csv-dialog" aria-label="Close"><i class="ico i-x" aria-hidden="true"></i></button></div>
+    <textarea class="csv-content" id="csv-content" aria-label="Load results as CSV" rows="7" readonly></textarea>
+    <div class="dialog-actions"><button class="secondary" type="button" data-close="csv-dialog">Close</button><button class="primary" type="button" id="copy-csv">Copy</button></div>
+  </dialog>
+  <div id="toast" class="toast" role="status" hidden></div>
+</body>
+</html>
